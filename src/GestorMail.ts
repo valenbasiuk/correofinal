@@ -2,7 +2,10 @@ import {ICorreo} from "./ICorreo";
 import {IContacto} from "./IContacto";
 import {Correo} from "./Correo";
 import {Buzon} from "./Buzon";
+import {NombreBandeja} from "./Buzon";
 import {CuentaCorreo} from "./CuentaCorreo";
+import {ICorreoLectura} from "./ICorreoLectura";
+import {crearVistaCorreo} from "./VistaCorreo";
 
 // El gestor de mail es el sistema completo: tiene un Buzon por cada usuario
 // registrado y es el único que reparte un correo enviado entre los buzones.
@@ -27,6 +30,29 @@ export class GestorMail {
 
     cantidadDeUsuarios(): number {
         return this._cuentas.size;
+    }
+
+    crearCorreo(usuario: IContacto, asunto: string, contenido: string, destinatarios: IContacto[]): ICorreoLectura {
+        return this.redactar(usuario, asunto, contenido, destinatarios);
+    }
+
+    redactar(usuario: IContacto, asunto: string, contenido: string, destinatarios: IContacto[]): ICorreoLectura {
+        const _cuenta = this.cuentaDe(usuario);
+        const _borrador = _cuenta.getBuzon().redactar(_cuenta.getContacto(), asunto, contenido, destinatarios);
+        return crearVistaCorreo(_borrador);
+    }
+
+    obtenerBorrador(usuario: IContacto, idCorreo: number): ICorreoLectura {
+        const _cuenta = this.cuentaDe(usuario);
+        const _correo = _cuenta.obtenerCorreo(idCorreo);
+        if (_cuenta.getBuzon().ubicacionPorId(idCorreo) !== "Borradores") {
+            throw new Error(`El correo ${idCorreo} no está en Borradores`);
+        }
+        return crearVistaCorreo(_correo);
+    }
+
+    listarBorradores(usuario: IContacto): ICorreoLectura[] {
+        return this.cuentaDe(usuario).getBuzon().listar("Borradores").map(crearVistaCorreo);
     }
 
     buzonDe(usuario: IContacto): Buzon {
