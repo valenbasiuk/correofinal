@@ -55,6 +55,24 @@ export class GestorMail {
         return this.cuentaDe(usuario).getBuzon().listar("Borradores").map(crearVistaCorreo);
     }
 
+    editarBorrador(usuario: IContacto, idCorreo: number, cambios: {
+        asunto?: string; contenido?: string; destinatarios?: readonly IContacto[];
+    }): ICorreoLectura {
+        const _buzon = this.cuentaDe(usuario).getBuzon();
+        const _ubicacion = _buzon.ubicacionPorId(idCorreo);
+        if (_ubicacion === "Eliminados") throw new Error("Debe restaurarse el borrador antes de editarlo");
+        if (_ubicacion !== "Borradores") throw new Error("Solo se pueden editar borradores");
+        const _correo = _buzon.obtenerPorId(idCorreo);
+        if (_correo === undefined || _correo.estaEnviado()) throw new Error("Solo se pueden editar borradores");
+        if (cambios.destinatarios?.some((destinatario) => !destinatario)) {
+            throw new Error("Destinatario inválido");
+        }
+        if (cambios.asunto !== undefined) _correo.setAsunto(cambios.asunto);
+        if (cambios.contenido !== undefined) _correo.setContenido(cambios.contenido);
+        if (cambios.destinatarios !== undefined) _correo.setDestinatarios(cambios.destinatarios);
+        return crearVistaCorreo(_correo);
+    }
+
     buzonDe(usuario: IContacto): Buzon {
         return this.cuentaDe(usuario).getBuzon();
     }
