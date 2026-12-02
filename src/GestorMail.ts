@@ -7,6 +7,7 @@ import {CuentaCorreo} from "./CuentaCorreo";
 import {ICorreoLectura} from "./ICorreoLectura";
 import {crearVistaCorreo} from "./VistaCorreo";
 import {Contacto} from "./Contacto";
+import {Predicado} from "./Predicados";
 
 // El gestor de mail es el sistema completo: tiene un Buzon por cada usuario
 // registrado y es el único que reparte un correo enviado entre los buzones.
@@ -124,6 +125,34 @@ export class GestorMail {
 
     eliminarContacto(usuario: IContacto, email: string): void {
         this.cuentaDe(usuario).getAgenda().eliminar(email);
+    }
+
+    buscar(usuario: IContacto, texto: string): ICorreoLectura[] {
+        return this.cuentaDe(usuario).getBuzon().buscar(texto).map(crearVistaCorreo);
+    }
+
+    marcarComoLeido(usuario: IContacto, idCorreo: number): void {
+        this.cuentaDe(usuario).obtenerCorreo(idCorreo).marcarComoLeido();
+    }
+
+    marcarComoNoLeido(usuario: IContacto, idCorreo: number): void {
+        this.cuentaDe(usuario).obtenerCorreo(idCorreo).marcarComoNoLeido();
+    }
+
+    noLeidos(usuario: IContacto, bandeja: NombreBandeja): ICorreoLectura[] {
+        return this.cuentaDe(usuario).getBuzon().noLeidos(bandeja).map(crearVistaCorreo);
+    }
+
+    marcarComoFavorito(usuario: IContacto, idCorreo: number): void {
+        this.cuentaDe(usuario).obtenerCorreo(idCorreo).marcarComoFavorito();
+    }
+
+    desmarcarComoFavorito(usuario: IContacto, idCorreo: number): void {
+        this.cuentaDe(usuario).obtenerCorreo(idCorreo).desmarcarComoFavorito();
+    }
+
+    favoritos(usuario: IContacto, condicion?: Predicado<ICorreoLectura>): ICorreoLectura[] {
+        return this.cuentaDe(usuario).getBuzon().favoritos(condicion).map(crearVistaCorreo);
     }
 
     buzonDe(usuario: IContacto): Buzon {
