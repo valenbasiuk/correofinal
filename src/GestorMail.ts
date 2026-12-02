@@ -9,7 +9,7 @@ import {crearVistaCorreo} from "./VistaCorreo";
 import {Contacto} from "./Contacto";
 import {Predicado} from "./Predicados";
 import {Filtro} from "./Filtro";
-import {ResumenCorreos} from "./Estadisticas";
+import {contarPorRemitente, ResumenCorreos} from "./Estadisticas";
 import {buscarAvanzado, OpcionesBusquedaAvanzada} from "./BusquedaAvanzada";
 
 // El gestor de mail es el sistema completo: tiene un Buzon por cada usuario
@@ -208,13 +208,7 @@ export class GestorMail {
     }
 
     contarPorRemitente(usuario: IContacto, bandeja: NombreBandeja): Map<string, number> {
-        const _correos = this.cuentaDe(usuario).getBuzon().listar(bandeja);
-        const _totales = new Map<string, number>();
-        for (const _correo of _correos) {
-            const _email = _correo.getRemitente().getEmail();
-            _totales.set(_email, (_totales.get(_email) ?? 0) + 1);
-        }
-        return _totales;
+        return contarPorRemitente(this.cuentaDe(usuario).getBuzon().listar(bandeja));
     }
 
     buscarAvanzado(usuario: IContacto, opciones: OpcionesBusquedaAvanzada): ICorreoLectura[] {
