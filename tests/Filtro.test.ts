@@ -4,16 +4,16 @@ import { and, not } from "../src/Predicados";
 import type { Predicado } from "../src/Predicados";
 import { Contacto } from "../src/Contacto";
 import { Correo } from "../src/Correo";
-import type { ICorreo } from "../src/ICorreo";
+import type { ICorreoLectura } from "../src/ICorreoLectura";
 
 describe("Filtro (RF-05)", () => {
     const _docente = new Contacto("Docente UCP", "docente@ucp.edu.ar");
     const _ana = new Contacto("Ana", "ana@gmail.com");
     const _luis = new Contacto("Luis", "luis@gmail.com");
 
-    const _asuntoContiene = (texto: string): Predicado<ICorreo> =>
+    const _asuntoContiene = (texto: string): Predicado<ICorreoLectura> =>
         (correo) => correo.getAsunto().toLowerCase().includes(texto.toLowerCase());
-    const _deLaUCP: Predicado<ICorreo> =
+    const _deLaUCP: Predicado<ICorreoLectura> =
         (correo) => correo.getRemitente().getEmail().endsWith("@ucp.edu.ar");
 
     // Crea correos nuevos en cada test, así ninguno depende del estado de otro.
@@ -21,7 +21,7 @@ describe("Filtro (RF-05)", () => {
         const _examen = new Correo(1, "Examen final", "Fecha del examen", _docente, [_ana]);
         const _asado = new Correo(2, "Asado", "Nos vemos el sábado", _ana, [_luis]);
         const _tp = new Correo(3, "Entrega del TP", "Trabajo práctico", _luis, [_ana]);
-        return { _examen, _asado, _tp, _todos: [_examen, _asado, _tp] as ICorreo[] };
+        return { _examen, _asado, _tp, _todos: [_examen, _asado, _tp] as ICorreoLectura[] };
     }
 
     describe("creación", () => {

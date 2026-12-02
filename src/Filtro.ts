@@ -1,13 +1,14 @@
-import { ICorreo } from './ICorreo';
+import { ICorreoLectura } from './ICorreoLectura';
 import { Predicado } from './Predicados';
+import { crearVistaCorreo } from './VistaCorreo';
 
 // Un filtro es un nombre + un predicado. NO guarda correos:
 // evalúa los que le pasen en el momento de la consulta.
 export class Filtro {
   private readonly _nombre: string;
-  private readonly _predicado: Predicado<ICorreo>;
+  private readonly _predicado: Predicado<ICorreoLectura>;
 
-  constructor(nombre: string, predicado: Predicado<ICorreo>) {
+  constructor(nombre: string, predicado: Predicado<ICorreoLectura>) {
     const n = nombre?.trim() ?? '';
     if (n.length === 0) {
       throw new Error('El filtro necesita un nombre');
@@ -21,15 +22,15 @@ export class Filtro {
   }
 
   // Permite reutilizar el predicado de un filtro para construir otros.
-  getPredicado(): Predicado<ICorreo> {
+  getPredicado(): Predicado<ICorreoLectura> {
     return this._predicado;
   }
 
-  cumple(correo: ICorreo): boolean {
-    return this._predicado(correo);
+  cumple(correo: ICorreoLectura): boolean {
+    return this._predicado(crearVistaCorreo(correo));
   }
 
-  aplicar(correos: readonly ICorreo[]): ICorreo[] {
-    return correos.filter((correo) => this._predicado(correo));
+  aplicar<T extends ICorreoLectura>(correos: readonly T[]): T[] {
+    return correos.filter((correo) => this._predicado(crearVistaCorreo(correo)));
   }
 }
