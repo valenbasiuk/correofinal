@@ -73,6 +73,22 @@ export class GestorMail {
         return crearVistaCorreo(_correo);
     }
 
+    listar(usuario: IContacto, bandeja: NombreBandeja): ICorreoLectura[] {
+        return this.cuentaDe(usuario).getBuzon().listar(bandeja).map(crearVistaCorreo);
+    }
+
+    cantidad(usuario: IContacto, bandeja: NombreBandeja): number {
+        return this.cuentaDe(usuario).getBuzon().cantidad(bandeja);
+    }
+
+    obtenerCorreo(usuario: IContacto, idCorreo: number): ICorreoLectura {
+        return crearVistaCorreo(this.cuentaDe(usuario).obtenerCorreo(idCorreo));
+    }
+
+    ubicacion(usuario: IContacto, idCorreo: number): NombreBandeja | undefined {
+        return this.cuentaDe(usuario).getBuzon().ubicacionPorId(idCorreo);
+    }
+
     buzonDe(usuario: IContacto): Buzon {
         return this.cuentaDe(usuario).getBuzon();
     }
