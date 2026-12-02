@@ -8,6 +8,8 @@ import {ICorreoLectura} from "./ICorreoLectura";
 import {crearVistaCorreo} from "./VistaCorreo";
 import {Contacto} from "./Contacto";
 import {Predicado} from "./Predicados";
+import {Filtro} from "./Filtro";
+import {ResumenCorreos} from "./Estadisticas";
 
 // El gestor de mail es el sistema completo: tiene un Buzon por cada usuario
 // registrado y es el único que reparte un correo enviado entre los buzones.
@@ -153,6 +155,32 @@ export class GestorMail {
 
     favoritos(usuario: IContacto, condicion?: Predicado<ICorreoLectura>): ICorreoLectura[] {
         return this.cuentaDe(usuario).getBuzon().favoritos(condicion).map(crearVistaCorreo);
+    }
+
+    registrarFiltro(usuario: IContacto, filtro: Filtro): void {
+        this.cuentaDe(usuario).getFiltros().registrar(filtro);
+    }
+
+    obtenerFiltro(usuario: IContacto, nombre: string): Filtro | undefined {
+        return this.cuentaDe(usuario).getFiltros().obtener(nombre);
+    }
+
+    listarFiltros(usuario: IContacto): readonly Filtro[] {
+        return this.cuentaDe(usuario).getFiltros().listar();
+    }
+
+    aplicarFiltro(usuario: IContacto, nombre: string,
+        bandejas: readonly NombreBandeja[] = ["Entrada", "Enviados", "Borradores"]): ICorreoLectura[] {
+        const _buzon = this.cuentaDe(usuario).getBuzon();
+        const _ids = new Set<number>();
+        return [...new Set(bandejas)].flatMap((bandeja) =>
+            _buzon.filtrar(bandeja, this.cuentaDe(usuario).getFiltros().obtener(nombre)?.getPredicado()
+                ?? (() => { throw new Error(`No existe el filtro "${nombre}"`); })))
+            .filter((correo) => {
+                if (_ids.has(correo.getId())) return false;
+                _ids.add(correo.getId());
+                return true;
+            }).map(crearVistaCorreo);
     }
 
     buzonDe(usuario: IContacto): Buzon {
