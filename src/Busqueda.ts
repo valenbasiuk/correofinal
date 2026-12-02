@@ -1,9 +1,10 @@
-import { ICorreo } from './ICorreo';
+import { ICorreoLectura } from './ICorreoLectura';
 import { Predicado } from './Predicados';
+import { crearVistaCorreo } from './VistaCorreo';
 
 // Predicado de búsqueda de texto libre: se puede reutilizar dentro de filtros.
 // Decisión de diseño: un texto vacío no coincide con nada.
-export const coincideConTexto = (texto: string): Predicado<ICorreo> => {
+export const coincideConTexto = (texto: string): Predicado<ICorreoLectura> => {
   const t = texto.trim().toLowerCase();
 
   return (correo) => {
@@ -21,7 +22,10 @@ export const coincideConTexto = (texto: string): Predicado<ICorreo> => {
 
 // filter devuelve un array NUEVO y evalúa cada correo una sola vez:
 // no hay duplicados y los originales no se modifican.
-export const buscarCorreos = (
-  correos: readonly ICorreo[],
+export const buscarCorreos = <T extends ICorreoLectura>(
+  correos: readonly T[],
   texto: string
-): ICorreo[] => correos.filter(coincideConTexto(texto));
+): T[] => {
+  const cumple = coincideConTexto(texto);
+  return correos.filter((c) => cumple(crearVistaCorreo(c)));
+};
