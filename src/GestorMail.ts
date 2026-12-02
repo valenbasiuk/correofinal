@@ -2,38 +2,43 @@ import {ICorreo} from "./ICorreo";
 import {IContacto} from "./IContacto";
 import {Correo} from "./Correo";
 import {Buzon} from "./Buzon";
+import {CuentaCorreo} from "./CuentaCorreo";
 
 // El gestor de mail es el sistema completo: tiene un Buzon por cada usuario
 // registrado y es el único que reparte un correo enviado entre los buzones.
 // Cada Buzon sigue manejando solo las bandejas de UNA persona.
 export class GestorMail {
     // La clave es el email del usuario (ya viene normalizado por Contacto).
-    private readonly _buzones = new Map<string, Buzon>();
+    private readonly _cuentas = new Map<string, CuentaCorreo>();
 
     // Da de alta a un usuario con su buzón propio (4 bandejas vacías).
     registrar(usuario: IContacto): Buzon {
         if (this.estaRegistrado(usuario)) {
             throw new Error(`El usuario ${usuario.getEmail()} ya está registrado`);
         }
-        const _buzon = new Buzon();
-        this._buzones.set(usuario.getEmail(), _buzon);
-        return _buzon;
+        const _cuenta = new CuentaCorreo(usuario);
+        this._cuentas.set(_cuenta.getEmailNormalizado(), _cuenta);
+        return _cuenta.getBuzon();
     }
 
     estaRegistrado(usuario: IContacto): boolean {
-        return this._buzones.has(usuario.getEmail());
+        return this._cuentas.has(usuario.getEmail().trim().toLowerCase());
     }
 
     cantidadDeUsuarios(): number {
-        return this._buzones.size;
+        return this._cuentas.size;
     }
 
     buzonDe(usuario: IContacto): Buzon {
-        const _buzon = this._buzones.get(usuario.getEmail());
-        if (_buzon === undefined) {
+        return this.cuentaDe(usuario).getBuzon();
+    }
+
+    private cuentaDe(usuario: IContacto): CuentaCorreo {
+        const _cuenta = this._cuentas.get(usuario.getEmail().trim().toLowerCase());
+        if (_cuenta === undefined) {
             throw new Error(`El usuario ${usuario.getEmail()} no está registrado`);
         }
-        return _buzon;
+        return _cuenta;
     }
 
     // Envío simulado entre usuarios:
