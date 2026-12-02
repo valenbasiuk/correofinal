@@ -10,6 +10,7 @@ import {Contacto} from "./Contacto";
 import {Predicado} from "./Predicados";
 import {Filtro} from "./Filtro";
 import {ResumenCorreos} from "./Estadisticas";
+import {buscarAvanzado, OpcionesBusquedaAvanzada} from "./BusquedaAvanzada";
 
 // El gestor de mail es el sistema completo: tiene un Buzon por cada usuario
 // registrado y es el único que reparte un correo enviado entre los buzones.
@@ -214,6 +215,22 @@ export class GestorMail {
             _totales.set(_email, (_totales.get(_email) ?? 0) + 1);
         }
         return _totales;
+    }
+
+    buscarAvanzado(usuario: IContacto, opciones: OpcionesBusquedaAvanzada): ICorreoLectura[] {
+        const _cuenta = this.cuentaDe(usuario);
+        const _buzon = _cuenta.getBuzon();
+        const _bandejas = opciones.bandejas === undefined
+            ? ["Entrada", "Enviados", "Borradores"] as const
+            : [...new Set(opciones.bandejas)];
+        const _correos = _bandejas.flatMap((bandeja) => _buzon.listar(bandeja));
+        const _filtro = opciones.filtro === undefined
+            ? undefined
+            : _cuenta.getFiltros().obtener(opciones.filtro)?.getPredicado();
+        if (opciones.filtro !== undefined && _filtro === undefined) {
+            throw new Error(`No existe el filtro "${opciones.filtro}"`);
+        }
+        return buscarAvanzado(_correos, opciones, _filtro);
     }
 
     buzonDe(usuario: IContacto): Buzon {
