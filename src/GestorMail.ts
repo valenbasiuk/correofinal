@@ -121,7 +121,16 @@ export class GestorMail {
     //  - el remitente no se lo manda a sí mismo;
     //  - un destinatario que no está registrado es externo: no tiene buzón acá.
     // Se valida todo antes de mover algo, así si falla no queda nada a medias.
-    enviar(correo: ICorreo): void {
+    enviar(correo: ICorreo): void;
+    enviar(usuario: IContacto, idCorreo: number): void;
+    enviar(usuarioOCorreo: IContacto | ICorreo, idCorreo?: number): void {
+        if (idCorreo !== undefined) {
+            if (!("getEmail" in usuarioOCorreo)) throw new Error("Usuario inválido");
+            this.enviarPorId(usuarioOCorreo, idCorreo);
+            return;
+        }
+        if (!("getRemitente" in usuarioOCorreo)) throw new Error("Correo inválido");
+        const correo = usuarioOCorreo;
         const _buzonRemitente = this.buzonDe(correo.getRemitente());
         const _receptores = this.buzonesReceptores(correo);
 
@@ -137,6 +146,28 @@ export class GestorMail {
         for (const _buzon of _receptores) {
             _buzon.recibir(this.copiaParaRecibir(correo));
         }
+    }
+
+    private enviarPorId(usuario: IContacto, idCorreo: number): void {
+        const _cuenta = this.cuentaDe(usuario);
+        const _correo = _cuenta.obtenerCorreo(idCorreo);
+        const _ubicacion = _cuenta.getBuzon().ubicacionPorId(idCorreo);
+        if (_ubicacion === "Eliminados") throw new Error("Debe restaurarse el correo antes de enviarlo");
+        if (_ubicacion !== "Borradores") throw new Error("Solo se pueden enviar borradores");
+        if (_correo.getRemitente().getEmail().trim().toLowerCase()
+            !== _cuenta.getEmailNormalizado()) throw new Error("El remitente no coincide con la cuenta");
+        if (_correo.validarParaEnvio().length > 0) {
+            throw new Error(`No se puede enviar: ${_correo.validarParaEnvio().join(", ")}`);
+        }
+        const _receptores = this.buzonesReceptores(_correo);
+        for (const _buzon of _receptores) {
+            if (_buzon.ubicacion(_correo) !== undefined) {
+                throw new Error(`El correo ${idCorreo} ya está en el buzón de un destinatario`);
+            }
+        }
+        const _copias = _receptores.map(() => this.copiaParaRecibir(_correo));
+        _cuenta.getBuzon().enviar(_correo);
+        _receptores.forEach((_buzon, indice) => _buzon.recibir(_copias[indice]));
     }
 
     // Buzones de los destinatarios registrados, sin el del propio remitente.
