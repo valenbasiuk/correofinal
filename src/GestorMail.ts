@@ -170,6 +170,22 @@ export class GestorMail {
         _receptores.forEach((_buzon, indice) => _buzon.recibir(_copias[indice]));
     }
 
+    enviarNuevo(usuario: IContacto, asunto: string, contenido: string, destinatarios: IContacto[]): ICorreoLectura {
+        const _cuenta = this.cuentaDe(usuario);
+        const _correo = Correo.crear(asunto, contenido, _cuenta.getContacto(), destinatarios);
+        const _receptores = this.buzonesReceptores(_correo);
+        if (_correo.validarParaEnvio().length > 0) {
+            throw new Error(`No se puede enviar: ${_correo.validarParaEnvio().join(", ")}`);
+        }
+        for (const _buzon of _receptores) {
+            if (_buzon.ubicacion(_correo) !== undefined) throw new Error("El correo ya está en el buzón");
+        }
+        const _copias = _receptores.map(() => this.copiaParaRecibir(_correo));
+        _cuenta.getBuzon().enviar(_correo);
+        _receptores.forEach((_buzon, indice) => _buzon.recibir(_copias[indice]));
+        return crearVistaCorreo(_correo);
+    }
+
     // Buzones de los destinatarios registrados, sin el del propio remitente.
     private buzonesReceptores(correo: ICorreo): Buzon[] {
         const _emailRemitente = correo.getRemitente().getEmail();
