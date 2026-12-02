@@ -1,13 +1,7 @@
 import {IContacto} from "./IContacto";
+import {ICorreoLectura} from "./ICorreoLectura";
 
-export interface ICorreo {
-  getAsunto(): string;
-  getId():number;
-  getContenido(): string;
-  getRemitente(): IContacto;
-  getDestinatarios(): readonly IContacto[];
-  getLeido(): boolean;
-  getFavorito(): boolean;
+export interface ICorreo extends ICorreoLectura {
   // RF-08: estado de lectura
   marcarComoLeido(): void;
   marcarComoNoLeido(): void;
@@ -15,11 +9,9 @@ export interface ICorreo {
   desmarcarComoFavorito(): void;
   validarParaEnvio(): string[];
   puedeEnviarse(): boolean;
-  estaEnviado(): boolean;
   marcarComoEnviado(): void;
   setAsunto(asunto: string): void;
   setContenido(contenido: string): void;
   agregarDestinatario(destinatario: IContacto): void;
   quitarDestinatario(destinatario: IContacto): void;
-
 }
