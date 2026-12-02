@@ -14,4 +14,5 @@ export interface ICorreo extends ICorreoLectura {
   setContenido(contenido: string): void;
   agregarDestinatario(destinatario: IContacto): void;
   quitarDestinatario(destinatario: IContacto): void;
+  setDestinatarios(destinatarios: readonly IContacto[]): void;
 }

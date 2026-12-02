@@ -70,10 +70,20 @@ export class Buzon {
     }
     // En qué bandeja está el correo, o undefined si no está en el buzón.
     ubicacion(correo: ICorreo): NombreBandeja | undefined {
+        return this.ubicacionPorId(correo.getId());
+    }
+
+    ubicacionPorId(idCorreo: number): NombreBandeja | undefined {
         for (const [_nombre, _bandeja] of this._bandejas) {
-            if (_bandeja.contiene(correo)) {
-                return _nombre;
-            }
+            if (_bandeja.listar().some((_c) => _c.getId() === idCorreo)) return _nombre;
+        }
+        return undefined;
+    }
+
+    obtenerPorId(idCorreo: number): ICorreo | undefined {
+        for (const _bandeja of this._bandejas.values()) {
+            const _encontrado = _bandeja.listar().find((_c) => _c.getId() === idCorreo);
+            if (_encontrado !== undefined) return _encontrado;
         }
         return undefined;
     }
@@ -150,7 +160,11 @@ export class Buzon {
 
     // Bandeja de la que vino un correo eliminado, o undefined si no está eliminado.
     origen(correo: ICorreo): NombreBandeja | undefined {
-        return this._origenes.get(correo.getId());
+        return this.origenPorId(correo.getId());
+    }
+
+    origenPorId(idCorreo: number): NombreBandeja | undefined {
+        return this._origenes.get(idCorreo);
     }
 
     private bandeja(nombre: NombreBandeja): Bandeja {

@@ -121,6 +121,13 @@ export class Correo implements ICorreo{
         this._destinatarios = this._destinatarios.filter((_d) => !_d.equals(destinatario));
     }
 
+    setDestinatarios(destinatarios: readonly IContacto[]): void {
+        this.verificarQueSeaBorrador();
+        if (destinatarios.some((_d) => !_d)) throw new Error("Destinatario inválido");
+        this._destinatarios = [];
+        for (const _d of destinatarios) this.agregarSinRepetir(_d);
+    }
+
     // Mientras no está enviado, el correo es un borrador (RF-07).
     estaEnviado(): boolean {
         return this._enviado;
