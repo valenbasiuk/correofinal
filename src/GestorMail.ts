@@ -89,6 +89,20 @@ export class GestorMail {
         return this.cuentaDe(usuario).getBuzon().ubicacionPorId(idCorreo);
     }
 
+    eliminar(usuario: IContacto, idCorreo: number): void {
+        const _buzon = this.cuentaDe(usuario).getBuzon();
+        _buzon.eliminar(this.cuentaDe(usuario).obtenerCorreo(idCorreo));
+    }
+
+    restaurar(usuario: IContacto, idCorreo: number): void {
+        const _buzon = this.cuentaDe(usuario).getBuzon();
+        _buzon.restaurar(this.cuentaDe(usuario).obtenerCorreo(idCorreo));
+    }
+
+    origen(usuario: IContacto, idCorreo: number): NombreBandeja | undefined {
+        return this.cuentaDe(usuario).getBuzon().origenPorId(idCorreo);
+    }
+
     buzonDe(usuario: IContacto): Buzon {
         return this.cuentaDe(usuario).getBuzon();
     }
