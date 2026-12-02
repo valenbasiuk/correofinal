@@ -211,6 +211,10 @@ export class GestorMail {
         return contarPorRemitente(this.cuentaDe(usuario).getBuzon().listar(bandeja));
     }
 
+    buzonDe(usuario: IContacto): Buzon {
+        return this.cuentaDe(usuario).getBuzon();
+    }
+
     buscarAvanzado(usuario: IContacto, opciones: OpcionesBusquedaAvanzada): ICorreoLectura[] {
         const _cuenta = this.cuentaDe(usuario);
         const _buzon = _cuenta.getBuzon();
@@ -225,10 +229,6 @@ export class GestorMail {
             throw new Error(`No existe el filtro "${opciones.filtro}"`);
         }
         return buscarAvanzado(_correos, opciones, _filtro);
-    }
-
-    buzonDe(usuario: IContacto): Buzon {
-        return this.cuentaDe(usuario).getBuzon();
     }
 
     private cuentaDe(usuario: IContacto): CuentaCorreo {
@@ -249,27 +249,17 @@ export class GestorMail {
     enviar(usuario: IContacto, idCorreo: number): void;
     enviar(usuarioOCorreo: IContacto | ICorreo, idCorreo?: number): void {
         if (idCorreo !== undefined) {
-            if (!("getEmail" in usuarioOCorreo)) throw new Error("Usuario inválido");
-            this.enviarPorId(usuarioOCorreo, idCorreo);
+            this.enviarPorId(usuarioOCorreo as IContacto, idCorreo);
             return;
         }
-        if (!("getRemitente" in usuarioOCorreo)) throw new Error("Correo inválido");
-        const correo = usuarioOCorreo;
-        const _buzonRemitente = this.buzonDe(correo.getRemitente());
-        const _receptores = this.buzonesReceptores(correo);
-
+        const _correo = usuarioOCorreo as ICorreo;
+        const _buzonRemitente = this.buzonDe(_correo.getRemitente());
+        const _receptores = this.buzonesReceptores(_correo);
         for (const _buzon of _receptores) {
-            if (_buzon.ubicacion(correo) !== undefined) {
-                throw new Error(`El correo ${correo.getId()} ya está en el buzón de un destinatario`);
-            }
+            if (_buzon.ubicacion(_correo) !== undefined) throw new Error("El correo ya está en el buzón");
         }
-
-        // Valida asunto y destinatarios y marca como enviado; si falla, corta acá.
-        _buzonRemitente.enviar(correo);
-
-        for (const _buzon of _receptores) {
-            _buzon.recibir(this.copiaParaRecibir(correo));
-        }
+        _buzonRemitente.enviar(_correo);
+        for (const _buzon of _receptores) _buzon.recibir(this.copiaParaRecibir(_correo));
     }
 
     private enviarPorId(usuario: IContacto, idCorreo: number): void {
@@ -336,7 +326,7 @@ export class GestorMail {
         const _emailRemitente = correo.getRemitente().getEmail();
         return correo.getDestinatarios()
             .filter((_d) => _d.getEmail() !== _emailRemitente && this.estaRegistrado(_d))
-            .map((_d) => this.buzonDe(_d));
+            .map((_d) => this.cuentaDe(_d).getBuzon());
     }
 
     // Cada destinatario recibe su propia copia (mismo id), así leer o marcar

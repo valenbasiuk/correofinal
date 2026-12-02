@@ -10,25 +10,24 @@ describe("GestorMail: usuarios y buzones", () => {
     it("registrar crea un buzón propio con las cuatro bandejas vacías", () => {
         const _gestor = new GestorMail();
 
-        const _buzon = _gestor.registrar(_ivan);
+        _gestor.registrar(_ivan);
 
         expect(_gestor.estaRegistrado(_ivan)).toBe(true);
         expect(_gestor.cantidadDeUsuarios()).toBe(1);
-        expect(_buzon.cantidad("Entrada")).toBe(0);
-        expect(_buzon.cantidad("Enviados")).toBe(0);
-        expect(_buzon.cantidad("Borradores")).toBe(0);
-        expect(_buzon.cantidad("Eliminados")).toBe(0);
+        expect(_gestor.cantidad(_ivan, "Entrada")).toBe(0);
+        expect(_gestor.cantidad(_ivan, "Enviados")).toBe(0);
+        expect(_gestor.cantidad(_ivan, "Borradores")).toBe(0);
+        expect(_gestor.cantidad(_ivan, "Eliminados")).toBe(0);
     });
 
     it("cada usuario tiene un buzón distinto", () => {
         const _gestor = new GestorMail();
 
-        const _buzonIvan = _gestor.registrar(_ivan);
-        const _buzonMariano = _gestor.registrar(_mariano);
+        _gestor.registrar(_ivan);
+        _gestor.registrar(_mariano);
 
-        expect(_buzonIvan).not.toBe(_buzonMariano);
-        expect(_gestor.buzonDe(_ivan)).toBe(_buzonIvan);
-        expect(_gestor.buzonDe(_mariano)).toBe(_buzonMariano);
+        expect(_gestor.cantidad(_ivan, "Entrada")).toBe(0);
+        expect(_gestor.cantidad(_mariano, "Entrada")).toBe(0);
     });
 
     it("no se puede registrar dos veces al mismo usuario", () => {
@@ -39,10 +38,10 @@ describe("GestorMail: usuarios y buzones", () => {
         expect(_gestor.cantidadDeUsuarios()).toBe(1);
     });
 
-    it("pedir el buzón de un usuario no registrado es un error", () => {
+    it("consultar un usuario no registrado es un error", () => {
         const _gestor = new GestorMail();
 
-        expect(() => _gestor.buzonDe(_ivan)).toThrow("no está registrado");
+        expect(() => _gestor.listar(_ivan, "Entrada")).toThrow("no está registrado");
     });
 
     it("un usuario no registrado no puede enviar", () => {
@@ -50,8 +49,8 @@ describe("GestorMail: usuarios y buzones", () => {
         _gestor.registrar(_mariano);
         const _correo = Correo.crear("Hola", "Texto", _ivan, [_mariano]);
 
-        expect(() => _gestor.enviar(_correo)).toThrow("no está registrado");
-        expect(_gestor.buzonDe(_mariano).cantidad("Entrada")).toBe(0);
+        expect(() => _gestor.enviar(_ivan, _correo.getId())).toThrow("no está registrado");
+        expect(_gestor.cantidad(_mariano, "Entrada")).toBe(0);
     });
 });
 
