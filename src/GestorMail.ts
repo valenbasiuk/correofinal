@@ -193,6 +193,29 @@ export class GestorMail {
         this.cuentaDe(usuario).getFiltros().eliminar(nombre);
     }
 
+    asuntos(usuario: IContacto, bandeja: NombreBandeja): string[] {
+        return this.cuentaDe(usuario).getBuzon().asuntos(bandeja);
+    }
+
+    filtrar(usuario: IContacto, bandeja: NombreBandeja,
+        condicion: Predicado<ICorreoLectura>): ICorreoLectura[] {
+        return this.cuentaDe(usuario).getBuzon().filtrar(bandeja, condicion).map(crearVistaCorreo);
+    }
+
+    resumen(usuario: IContacto, bandeja: NombreBandeja): ResumenCorreos {
+        return this.cuentaDe(usuario).getBuzon().resumen(bandeja);
+    }
+
+    contarPorRemitente(usuario: IContacto, bandeja: NombreBandeja): Map<string, number> {
+        const _correos = this.cuentaDe(usuario).getBuzon().listar(bandeja);
+        const _totales = new Map<string, number>();
+        for (const _correo of _correos) {
+            const _email = _correo.getRemitente().getEmail();
+            _totales.set(_email, (_totales.get(_email) ?? 0) + 1);
+        }
+        return _totales;
+    }
+
     buzonDe(usuario: IContacto): Buzon {
         return this.cuentaDe(usuario).getBuzon();
     }
