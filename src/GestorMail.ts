@@ -183,6 +183,16 @@ export class GestorMail {
             }).map(crearVistaCorreo);
     }
 
+    modificarFiltro(usuario: IContacto, nombre: string, cambios: {
+        nombre?: string; condicion?: Predicado<ICorreoLectura>;
+    }): Filtro {
+        return this.cuentaDe(usuario).getFiltros().modificar(nombre, cambios);
+    }
+
+    eliminarFiltro(usuario: IContacto, nombre: string): void {
+        this.cuentaDe(usuario).getFiltros().eliminar(nombre);
+    }
+
     buzonDe(usuario: IContacto): Buzon {
         return this.cuentaDe(usuario).getBuzon();
     }
