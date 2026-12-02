@@ -1,4 +1,4 @@
-import { ICorreo } from './ICorreo';
+import { ICorreoLectura } from './ICorreoLectura';
 import { Filtro } from './Filtro';
 
 export const MAX_FILTROS = 5;
@@ -27,7 +27,7 @@ export class RegistroFiltros {
   }
 
   // Aplica un filtro registrado sobre cualquier colección de correos.
-  aplicar(nombre: string, correos: readonly ICorreo[]): ICorreo[] {
+  aplicar(nombre: string, correos: readonly ICorreoLectura[]): ICorreoLectura[] {
     const filtro = this.obtener(nombre);
     if (filtro === undefined) {
       throw new Error(`No existe el filtro "${nombre}"`);

@@ -1,4 +1,6 @@
 import {ICorreo} from "./ICorreo";
+import {ICorreoLectura} from "./ICorreoLectura";
+import {crearVistaCorreo} from "./VistaCorreo";
 import {IContacto} from "./IContacto";
 import {Correo} from "./Correo";
 import {Bandeja} from "./Bandeja";
@@ -51,15 +53,15 @@ export class Buzon {
     }
 
     // RF-10 (filter): correos de una bandeja que cumplen una condición.
-    filtrar(nombre: NombreBandeja, condicion: Predicado<ICorreo>): ICorreo[] {
+    filtrar(nombre: NombreBandeja, condicion: Predicado<ICorreoLectura>): ICorreoLectura[] {
         return filtrarCorreos(this.listar(nombre), condicion);
     }
 
     // RF-09: la vista reúne favoritos sin incluir los correos eliminados.
-    favoritos(condicion?: Predicado<ICorreo>): ICorreo[] {
+    favoritos(condicion?: Predicado<ICorreoLectura>): ICorreoLectura[] {
         return (["Entrada", "Enviados", "Borradores"] as const)
             .flatMap((nombre) => this.listar(nombre))
-            .filter((correo) => correo.getFavorito() && (condicion === undefined || condicion(correo)));
+            .filter((correo) => correo.getFavorito() && (condicion === undefined || condicion(crearVistaCorreo(correo))));
     }
 
     // RF-10 (reduce): total, leídos y no leídos de una bandeja.
