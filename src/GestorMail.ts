@@ -186,6 +186,27 @@ export class GestorMail {
         return crearVistaCorreo(_correo);
     }
 
+    recibir(usuario: IContacto, datosCorreo: {
+        id?: number; asunto: string; contenido: string; remitente: IContacto; destinatarios?: IContacto[];
+    }): ICorreoLectura {
+        const _cuenta = this.cuentaDe(usuario);
+        if (this.estaRegistrado(datosCorreo.remitente)) throw new Error("El remitente no puede ser un usuario interno");
+        if (datosCorreo.asunto.trim() === "") throw new Error("El asunto es obligatorio");
+        const _destinatarios = datosCorreo.destinatarios ?? [_cuenta.getContacto()];
+        if (!_destinatarios.some((destinatario) => destinatario.getEmail().trim().toLowerCase()
+            === _cuenta.getEmailNormalizado())) throw new Error("El usuario no figura entre los destinatarios");
+        if (datosCorreo.id !== undefined && (!Number.isInteger(datosCorreo.id) || datosCorreo.id <= 0)) {
+            throw new Error("El id debe ser entero positivo");
+        }
+        const _correo = datosCorreo.id === undefined
+            ? Correo.crear(datosCorreo.asunto, datosCorreo.contenido, datosCorreo.remitente, _destinatarios)
+            : new Correo(datosCorreo.id, datosCorreo.asunto, datosCorreo.contenido, datosCorreo.remitente, _destinatarios);
+        if (_cuenta.getBuzon().ubicacionPorId(_correo.getId()) !== undefined) throw new Error("El id ya existe en el buzón");
+        _correo.marcarComoEnviado();
+        _cuenta.getBuzon().recibir(_correo);
+        return crearVistaCorreo(_correo);
+    }
+
     // Buzones de los destinatarios registrados, sin el del propio remitente.
     private buzonesReceptores(correo: ICorreo): Buzon[] {
         const _emailRemitente = correo.getRemitente().getEmail();
