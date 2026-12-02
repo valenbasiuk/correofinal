@@ -6,6 +6,7 @@ import {NombreBandeja} from "./Buzon";
 import {CuentaCorreo} from "./CuentaCorreo";
 import {ICorreoLectura} from "./ICorreoLectura";
 import {crearVistaCorreo} from "./VistaCorreo";
+import {Contacto} from "./Contacto";
 
 // El gestor de mail es el sistema completo: tiene un Buzon por cada usuario
 // registrado y es el único que reparte un correo enviado entre los buzones.
@@ -101,6 +102,28 @@ export class GestorMail {
 
     origen(usuario: IContacto, idCorreo: number): NombreBandeja | undefined {
         return this.cuentaDe(usuario).getBuzon().origenPorId(idCorreo);
+    }
+
+    agregarContacto(usuario: IContacto, contacto: Contacto): void {
+        this.cuentaDe(usuario).getAgenda().agregar(contacto);
+    }
+
+    consultarContacto(usuario: IContacto, email: string): Contacto | undefined {
+        return this.cuentaDe(usuario).getAgenda().consultar(email);
+    }
+
+    listarContactos(usuario: IContacto): readonly Contacto[] {
+        return this.cuentaDe(usuario).getAgenda().listar();
+    }
+
+    modificarContacto(usuario: IContacto, email: string, cambios: {
+        nombreCompleto?: string; email?: string;
+    }): Contacto {
+        return this.cuentaDe(usuario).getAgenda().modificar(email, cambios);
+    }
+
+    eliminarContacto(usuario: IContacto, email: string): void {
+        this.cuentaDe(usuario).getAgenda().eliminar(email);
     }
 
     buzonDe(usuario: IContacto): Buzon {
