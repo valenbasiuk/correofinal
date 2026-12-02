@@ -25,6 +25,24 @@ export const remitenteEs = (email: string): Predicado<ICorreoLectura> => {
   return (correo) => correo.getRemitente().getEmail() === e;
 };
 
+export const remitenteContiene = (texto: string): Predicado<ICorreoLectura> => {
+  const t = normalizar(texto);
+  return (correo) => correo.getRemitente().getNombreCompleto().toLowerCase().includes(t)
+    || correo.getRemitente().getEmail().toLowerCase().includes(t);
+};
+
+export const destinatarioEs = (email: string): Predicado<ICorreoLectura> => {
+  const e = normalizar(email);
+  return (correo) => correo.getDestinatarios().some((destinatario) => destinatario.getEmail() === e);
+};
+
+export const destinatarioContiene = (texto: string): Predicado<ICorreoLectura> => {
+  const t = normalizar(texto);
+  return (correo) => correo.getDestinatarios().some((destinatario) =>
+    destinatario.getNombreCompleto().toLowerCase().includes(t)
+    || destinatario.getEmail().toLowerCase().includes(t));
+};
+
 export const noLeido: Predicado<ICorreoLectura> = (correo) => !correo.getLeido();
 export const leido: Predicado<ICorreoLectura> = (correo) => correo.getLeido();
 export const esFavorito: Predicado<ICorreoLectura> = (correo) => correo.getFavorito();
