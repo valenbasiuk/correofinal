@@ -82,6 +82,26 @@ describe("GestorMail búsqueda avanzada RF-11", () => {
     expect(gestor.buscarAvanzado(mariano, { texto: " " })).toEqual([]);
   });
 
+  it("valida filtros inexistentes incluso con bandejas vacías", () => {
+    const gestor = crearGestor();
+
+    expect(() => gestor.aplicarFiltro(mariano, "Inexistente")).toThrow("No existe el filtro");
+    gestor.enviarNuevo(ivan, "Hola", "Texto", [mariano]);
+    expect(() => gestor.aplicarFiltro(mariano, "Inexistente")).toThrow("No existe el filtro");
+  });
+
+  it("congela filtros y oculta la estructura privada del gestor", () => {
+    const gestor = crearGestor();
+    const filtro = new Filtro("Congelado", esFavorito);
+    gestor.registrarFiltro(ivan, filtro);
+    const registrado = gestor.obtenerFiltro(ivan, "Congelado");
+
+    expect(Object.isFrozen(filtro)).toBe(true);
+    expect(Object.isFrozen(registrado)).toBe(true);
+    expect(Reflect.ownKeys(gestor).some((clave) =>
+      typeof clave === "string" && clave.includes("cuentas"))).toBe(false);
+  });
+
   it("recibe externamente solo si el usuario figura en destinatarios", () => {
     const gestor = crearGestor();
 
