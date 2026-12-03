@@ -17,7 +17,7 @@ import {buscarAvanzado, OpcionesBusquedaAvanzada} from "./BusquedaAvanzada";
 // Cada Buzon sigue manejando solo las bandejas de UNA persona.
 export class GestorMail {
     // La clave es el email del usuario (ya viene normalizado por Contacto).
-    private readonly _cuentas = new Map<string, CuentaCorreo>();
+    readonly #cuentas = new Map<string, CuentaCorreo>();
 
     // Da de alta a un usuario con su buzón propio (4 bandejas vacías).
     registrar(usuario: IContacto): void {
@@ -25,15 +25,15 @@ export class GestorMail {
             throw new Error(`El usuario ${usuario.getEmail()} ya está registrado`);
         }
         const _cuenta = new CuentaCorreo(usuario);
-        this._cuentas.set(_cuenta.getEmailNormalizado(), _cuenta);
+        this.#cuentas.set(_cuenta.getEmailNormalizado(), _cuenta);
     }
 
     estaRegistrado(usuario: IContacto): boolean {
-        return this._cuentas.has(usuario.getEmail().trim().toLowerCase());
+        return this.#cuentas.has(usuario.getEmail().trim().toLowerCase());
     }
 
     cantidadDeUsuarios(): number {
-        return this._cuentas.size;
+        return this.#cuentas.size;
     }
 
     crearCorreo(usuario: IContacto, asunto: string, contenido: string, destinatarios: IContacto[]): ICorreoLectura {
@@ -172,10 +172,11 @@ export class GestorMail {
     aplicarFiltro(usuario: IContacto, nombre: string,
         bandejas: readonly NombreBandeja[] = ["Entrada", "Enviados", "Borradores"]): ICorreoLectura[] {
         const _buzon = this.cuentaDe(usuario).getBuzon();
+        const _filtro = this.cuentaDe(usuario).getFiltros().obtener(nombre);
+        if (_filtro === undefined) throw new Error(`No existe el filtro "${nombre}"`);
         const _ids = new Set<number>();
         return [...new Set(bandejas)].flatMap((bandeja) =>
-            _buzon.filtrar(bandeja, this.cuentaDe(usuario).getFiltros().obtener(nombre)?.getPredicado()
-                ?? (() => { throw new Error(`No existe el filtro "${nombre}"`); })))
+            _buzon.filtrar(bandeja, _filtro.getPredicado()))
             .filter((correo) => {
                 if (_ids.has(correo.getId())) return false;
                 _ids.add(correo.getId());
@@ -227,7 +228,7 @@ export class GestorMail {
     }
 
     private cuentaDe(usuario: IContacto): CuentaCorreo {
-        const _cuenta = this._cuentas.get(usuario.getEmail().trim().toLowerCase());
+        const _cuenta = this.#cuentas.get(usuario.getEmail().trim().toLowerCase());
         if (_cuenta === undefined) {
             throw new Error(`El usuario ${usuario.getEmail()} no está registrado`);
         }

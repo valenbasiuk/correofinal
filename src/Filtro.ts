@@ -15,6 +15,7 @@ export class Filtro {
     }
     this._nombre = n;
     this._predicado = predicado;
+    Object.freeze(this);
   }
 
   getNombre(): string {
