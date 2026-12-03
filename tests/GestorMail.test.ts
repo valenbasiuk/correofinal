@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { GestorMail } from "../src/GestorMail";
 import { Contacto } from "../src/Contacto";
+import { Filtro } from "../src/Filtro";
+import { and, or, not } from "../src/Predicados";
+import { asuntoContiene, contenidoContiene, noLeido } from "../src/predicadosCorreo";
 
 describe("GestorMail", () => {
     const ivan = new Contacto("Ivan", "ivan@gmail.com");
@@ -121,20 +124,49 @@ describe("GestorMail", () => {
 
     it("envía cien correos y encuentra múltiplos de cinco", () => {
         const gestor = crearGestor(ivan, mariano);
+        const pepeDestino = new Contacto("Pepe", "pepe100@gmail.com");
+        gestor.registrar(pepeDestino);
 
         for (let i = 1; i <= 100; i++) {
             gestor.enviarNuevo(ivan,
                 `Correo ${i}`,
                 i % 5 === 0 ? "Multiplo de cinco" : "Correo normal",
-                [mariano]);
+                [mariano, pepeDestino]);
         }
 
         expect(gestor.cantidad(ivan, "Enviados")).toBe(100);
         expect(gestor.cantidad(mariano, "Entrada")).toBe(100);
-        const resultado = gestor.buscar(mariano, "Multiplo de cinco");
+        expect(gestor.cantidad(pepeDestino, "Entrada")).toBe(100);
+        expect(gestor.buscar(mariano, "Correo 100").map((correo) => correo.getAsunto()))
+            .toEqual(["Correo 100"]);
 
-        expect(resultado).toHaveLength(20);
-        expect(resultado.map((correo) => correo.getAsunto())).toEqual(
+        const porContenido = gestor.buscar(mariano, "Multiplo de cinco");
+        expect(porContenido).toHaveLength(20);
+        expect(porContenido.map((correo) => correo.getAsunto())).toEqual(
             Array.from({ length: 20 }, (_, i) => `Correo ${(i + 1) * 5}`));
+
+        const compuesto = and(
+            asuntoContiene("Correo"),
+            or(contenidoContiene("Multiplo"), contenidoContiene("Inexistente")),
+            not(contenidoContiene("Correo normal")),
+        );
+        gestor.registrarFiltro(mariano, new Filtro("Multiplos", compuesto));
+        const aplicados = gestor.aplicarFiltro(mariano, "Multiplos");
+        expect(aplicados).toHaveLength(20);
+        expect(aplicados.map((correo) => correo.getAsunto())).toEqual(
+            Array.from({ length: 20 }, (_, i) => `Correo ${(i + 1) * 5}`));
+
+        const primero = aplicados[0];
+        gestor.marcarComoLeido(mariano, primero.getId());
+        gestor.registrarFiltro(mariano, new Filtro("NoLeidos", and(compuesto, noLeido)));
+        expect(gestor.aplicarFiltro(mariano, "NoLeidos")).toHaveLength(19);
+        expect(gestor.noLeidos(pepeDestino, "Entrada")).toHaveLength(100);
+
+        expect(gestor.asuntos(mariano, "Entrada")).toHaveLength(100);
+        expect(gestor.filtrar(mariano, "Entrada", contenidoContiene("Multiplo"))).toHaveLength(20);
+        expect(gestor.resumen(mariano, "Entrada")).toEqual({
+            total: 100, leidos: 1, noLeidos: 99,
+        });
+        expect(gestor.contarPorRemitente(mariano, "Entrada").get(ivan.getEmail())).toBe(100);
     });
 });
