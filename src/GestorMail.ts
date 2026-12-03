@@ -20,13 +20,12 @@ export class GestorMail {
     private readonly _cuentas = new Map<string, CuentaCorreo>();
 
     // Da de alta a un usuario con su buzón propio (4 bandejas vacías).
-    registrar(usuario: IContacto): Buzon {
+    registrar(usuario: IContacto): void {
         if (this.estaRegistrado(usuario)) {
             throw new Error(`El usuario ${usuario.getEmail()} ya está registrado`);
         }
         const _cuenta = new CuentaCorreo(usuario);
         this._cuentas.set(_cuenta.getEmailNormalizado(), _cuenta);
-        return _cuenta.getBuzon();
     }
 
     estaRegistrado(usuario: IContacto): boolean {
@@ -211,10 +210,6 @@ export class GestorMail {
         return contarPorRemitente(this.cuentaDe(usuario).getBuzon().listar(bandeja));
     }
 
-    buzonDe(usuario: IContacto): Buzon {
-        return this.cuentaDe(usuario).getBuzon();
-    }
-
     buscarAvanzado(usuario: IContacto, opciones: OpcionesBusquedaAvanzada): ICorreoLectura[] {
         const _cuenta = this.cuentaDe(usuario);
         const _buzon = _cuenta.getBuzon();
@@ -245,21 +240,8 @@ export class GestorMail {
     //  - el remitente no se lo manda a sí mismo;
     //  - un destinatario que no está registrado es externo: no tiene buzón acá.
     // Se valida todo antes de mover algo, así si falla no queda nada a medias.
-    enviar(correo: ICorreo): void;
-    enviar(usuario: IContacto, idCorreo: number): void;
-    enviar(usuarioOCorreo: IContacto | ICorreo, idCorreo?: number): void {
-        if (idCorreo !== undefined) {
-            this.enviarPorId(usuarioOCorreo as IContacto, idCorreo);
-            return;
-        }
-        const _correo = usuarioOCorreo as ICorreo;
-        const _buzonRemitente = this.buzonDe(_correo.getRemitente());
-        const _receptores = this.buzonesReceptores(_correo);
-        for (const _buzon of _receptores) {
-            if (_buzon.ubicacion(_correo) !== undefined) throw new Error("El correo ya está en el buzón");
-        }
-        _buzonRemitente.enviar(_correo);
-        for (const _buzon of _receptores) _buzon.recibir(this.copiaParaRecibir(_correo));
+    enviar(usuario: IContacto, idCorreo: number): void {
+        this.enviarPorId(usuario, idCorreo);
     }
 
     private enviarPorId(usuario: IContacto, idCorreo: number): void {

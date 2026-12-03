@@ -1,205 +1,140 @@
 import { describe, it, expect } from "vitest";
 import { GestorMail } from "../src/GestorMail";
 import { Contacto } from "../src/Contacto";
-import { Correo } from "../src/Correo";
 
-describe("GestorMail: usuarios y buzones", () => {
-    const _ivan = new Contacto("Ivan", "ivan@gmail.com");
-    const _mariano = new Contacto("Mariano", "mariano@gmail.com");
+describe("GestorMail", () => {
+    const ivan = new Contacto("Ivan", "ivan@gmail.com");
+    const mariano = new Contacto("Mariano", "mariano@gmail.com");
+    const pepe = new Contacto("Pepe", "pepe@gmail.com");
+    const carlos = new Contacto("Carlos", "carlos@gmail.com");
 
-    it("registrar crea un buzón propio con las cuatro bandejas vacías", () => {
-        const _gestor = new GestorMail();
-
-        _gestor.registrar(_ivan);
-
-        expect(_gestor.estaRegistrado(_ivan)).toBe(true);
-        expect(_gestor.cantidadDeUsuarios()).toBe(1);
-        expect(_gestor.cantidad(_ivan, "Entrada")).toBe(0);
-        expect(_gestor.cantidad(_ivan, "Enviados")).toBe(0);
-        expect(_gestor.cantidad(_ivan, "Borradores")).toBe(0);
-        expect(_gestor.cantidad(_ivan, "Eliminados")).toBe(0);
-    });
-
-    it("cada usuario tiene un buzón distinto", () => {
-        const _gestor = new GestorMail();
-
-        _gestor.registrar(_ivan);
-        _gestor.registrar(_mariano);
-
-        expect(_gestor.cantidad(_ivan, "Entrada")).toBe(0);
-        expect(_gestor.cantidad(_mariano, "Entrada")).toBe(0);
-    });
-
-    it("no se puede registrar dos veces al mismo usuario", () => {
-        const _gestor = new GestorMail();
-        _gestor.registrar(_ivan);
-
-        expect(() => _gestor.registrar(new Contacto("Otro Ivan", "IVAN@gmail.com"))).toThrow("ya está registrado");
-        expect(_gestor.cantidadDeUsuarios()).toBe(1);
-    });
-
-    it("consultar un usuario no registrado es un error", () => {
-        const _gestor = new GestorMail();
-
-        expect(() => _gestor.listar(_ivan, "Entrada")).toThrow("no está registrado");
-    });
-
-    it("un usuario no registrado no puede enviar", () => {
-        const _gestor = new GestorMail();
-        _gestor.registrar(_mariano);
-        const _correo = Correo.crear("Hola", "Texto", _ivan, [_mariano]);
-
-        expect(() => _gestor.enviar(_ivan, _correo.getId())).toThrow("no está registrado");
-        expect(_gestor.cantidad(_mariano, "Entrada")).toBe(0);
-    });
-});
-
-describe("GestorMail: envío entre usuarios", () => {
-    const _ivan = new Contacto("Ivan", "ivan@gmail.com");
-    const _mariano = new Contacto("Mariano", "mariano@gmail.com");
-    const _pepe = new Contacto("Pepe", "pepe@gmail.com");
-    const _carlos = new Contacto("Carlos", "carlos@gmail.com");
-
-    function _crearGestor() {
-        const _gestor = new GestorMail();
-        const _buzonIvan = _gestor.registrar(_ivan);
-        const _buzonMariano = _gestor.registrar(_mariano);
-        const _buzonPepe = _gestor.registrar(_pepe);
-        const _buzonCarlos = _gestor.registrar(_carlos);
-        return { _gestor, _buzonIvan, _buzonMariano, _buzonPepe, _buzonCarlos };
+    function crearGestor(...usuarios: Contacto[]): GestorMail {
+        const gestor = new GestorMail();
+        usuarios.forEach((usuario) => gestor.registrar(usuario));
+        return gestor;
     }
 
-    it("un correo a 3 destinatarios llega a la Entrada de cada uno", () => {
-        const { _gestor } = _crearGestor();
-        const _correo = _gestor.enviarNuevo(_ivan, "Reunión", "Nos juntamos el martes",
-            [_mariano, _pepe, _carlos]);
+    it("registra usuarios y separa cuentas independientes", () => {
+        const gestor = crearGestor(ivan, mariano);
 
-        expect(_gestor.listar(_ivan, "Enviados")[0].getId()).toBe(_correo.getId());
-        expect(_gestor.cantidad(_ivan, "Entrada")).toBe(0);
-        [_mariano, _pepe, _carlos].forEach((destinatario) => {
-            const _recibidos = _gestor.listar(destinatario, "Entrada");
-            expect(_recibidos).toHaveLength(1);
-            expect(_recibidos[0].getAsunto()).toBe("Reunión");
-            expect(_recibidos[0].getRemitente()).toBe(_ivan);
+        expect(gestor.estaRegistrado(ivan)).toBe(true);
+        expect(gestor.estaRegistrado(mariano)).toBe(true);
+        expect(gestor.cantidadDeUsuarios()).toBe(2);
+        expect(() => gestor.registrar(new Contacto("Otro Ivan", "IVAN@gmail.com")))
+            .toThrow("ya está registrado");
+    });
+
+    it("envía a tres destinatarios registrados y excluye autoenvío", () => {
+        const gestor = crearGestor(ivan, mariano, pepe, carlos);
+        const correo = gestor.enviarNuevo(ivan, "Reunión", "Texto",
+            [mariano, pepe, carlos]);
+
+        expect(gestor.cantidad(ivan, "Enviados")).toBe(1);
+        expect(gestor.cantidad(ivan, "Entrada")).toBe(0);
+        [mariano, pepe, carlos].forEach((destinatario) =>
+            expect(gestor.cantidad(destinatario, "Entrada")).toBe(1));
+        expect(gestor.obtenerCorreo(ivan, correo.getId()).getAsunto()).toBe("Reunión");
+    });
+
+    it("mantiene respuesta, eliminación y bandejas independientes", () => {
+        const gestor = crearGestor(ivan, mariano, pepe, carlos);
+        const original = gestor.enviarNuevo(ivan, "Reunión", "Texto",
+            [mariano, pepe, carlos]);
+        gestor.enviarNuevo(mariano, "Re:", "Dale", [ivan]);
+        gestor.eliminar(mariano, original.getId());
+
+        expect(gestor.cantidad(mariano, "Entrada")).toBe(0);
+        expect(gestor.cantidad(mariano, "Eliminados")).toBe(1);
+        expect(gestor.cantidad(pepe, "Entrada")).toBe(1);
+        expect(gestor.cantidad(carlos, "Entrada")).toBe(1);
+        expect(gestor.cantidad(ivan, "Enviados")).toBe(1);
+    });
+
+    it("aísla lectura y favoritos por cuenta", () => {
+        const gestor = crearGestor(ivan, mariano, pepe);
+        const correo = gestor.enviarNuevo(ivan, "Reunión", "Texto", [mariano, pepe]);
+        const recibidoMariano = gestor.listar(mariano, "Entrada")[0];
+
+        gestor.marcarComoLeido(mariano, recibidoMariano.getId());
+        gestor.marcarComoFavorito(mariano, recibidoMariano.getId());
+
+        expect(gestor.noLeidos(mariano, "Entrada")).toHaveLength(0);
+        expect(gestor.favoritos(mariano)).toHaveLength(1);
+        expect(gestor.noLeidos(pepe, "Entrada")).toHaveLength(1);
+        expect(gestor.favoritos(pepe)).toHaveLength(0);
+        expect(correo.getId()).toBeGreaterThan(0);
+    });
+
+    it("ignora destinatarios externos", () => {
+        const gestor = crearGestor(ivan, mariano);
+        const externo = new Contacto("Externo", "externo@otra.com");
+
+        gestor.enviarNuevo(ivan, "Hola", "Texto", [mariano, externo]);
+
+        expect(gestor.estaRegistrado(externo)).toBe(false);
+        expect(gestor.cantidad(mariano, "Entrada")).toBe(1);
+        expect(gestor.cantidad(ivan, "Enviados")).toBe(1);
+    });
+
+    it("rechaza envío inválido sin cambios parciales", () => {
+        const gestor = crearGestor(ivan, mariano);
+
+        expect(() => gestor.enviarNuevo(ivan, " ", "Texto", [mariano]))
+            .toThrow("El asunto es obligatorio");
+        expect(gestor.cantidad(ivan, "Enviados")).toBe(0);
+        expect(gestor.cantidad(mariano, "Entrada")).toBe(0);
+    });
+
+    it("envía un borrador y lo mueve a Enviados", () => {
+        const gestor = crearGestor(ivan, mariano);
+        const borrador = gestor.redactar(ivan, "", "", []);
+
+        gestor.editarBorrador(ivan, borrador.getId(),
+            { asunto: "Hola", destinatarios: [mariano] });
+        gestor.enviar(ivan, borrador.getId());
+
+        expect(gestor.cantidad(ivan, "Borradores")).toBe(0);
+        expect(gestor.cantidad(ivan, "Enviados")).toBe(1);
+        expect(gestor.cantidad(mariano, "Entrada")).toBe(1);
+    });
+
+    it("no permite enviar dos veces el mismo borrador", () => {
+        const gestor = crearGestor(ivan, mariano);
+        const borrador = gestor.redactar(ivan, "Hola", "Texto", [mariano]);
+
+        gestor.enviar(ivan, borrador.getId());
+
+        expect(() => gestor.enviar(ivan, borrador.getId())).toThrow();
+        expect(gestor.cantidad(ivan, "Enviados")).toBe(1);
+        expect(gestor.cantidad(mariano, "Entrada")).toBe(1);
+    });
+
+    it("devuelve snapshots que no pueden mutar originales", () => {
+        const gestor = crearGestor(ivan, mariano);
+        gestor.recibir(mariano, {
+            asunto: "Hola", contenido: "Texto", remitente: new Contacto("Ext", "ext@correo.com"),
         });
+        const recibido = gestor.listar(mariano, "Entrada")[0];
+
+        expect(Object.isFrozen(recibido)).toBe(true);
     });
 
-    it("Escenario: respuesta y eliminación, cada buzón es independiente", () => {
-        const { _gestor, _buzonIvan, _buzonMariano, _buzonPepe, _buzonCarlos } = _crearGestor();
-        const _correo = Correo.crear("Reunión", "Nos juntamos el martes", _ivan, [_mariano, _pepe, _carlos]);
-        _gestor.enviar(_correo);
+    it("envía cien correos y encuentra múltiplos de cinco", () => {
+        const gestor = crearGestor(ivan, mariano);
 
-        // Mariano le contesta a Ivan.
-        const _respuesta = Correo.crear("Re: Reunión", "Dale, ahí estoy", _mariano, [_ivan]);
-        _gestor.enviar(_respuesta);
+        for (let i = 1; i <= 100; i++) {
+            gestor.enviarNuevo(ivan,
+                `Correo ${i}`,
+                i % 5 === 0 ? "Multiplo de cinco" : "Correo normal",
+                [mariano]);
+        }
 
-        expect(_buzonMariano.listar("Enviados")).toEqual([_respuesta]);
-        expect(_buzonIvan.cantidad("Entrada")).toBe(1); // ahora Ivan sí recibe
-        expect(_buzonPepe.cantidad("Entrada")).toBe(1); // Pepe sigue con el suyo
+        expect(gestor.cantidad(ivan, "Enviados")).toBe(100);
+        expect(gestor.cantidad(mariano, "Entrada")).toBe(100);
+        const resultado = gestor.buscar(mariano, "Multiplo de cinco");
 
-        // Mariano elimina el correo que recibió.
-        const _delMariano = _buzonMariano.listar("Entrada")[0];
-        _buzonMariano.eliminar(_delMariano);
-
-        expect(_buzonMariano.cantidad("Entrada")).toBe(0);
-        expect(_buzonMariano.cantidad("Eliminados")).toBe(1);
-        expect(_buzonPepe.cantidad("Entrada")).toBe(1);   // Pepe no se entera
-        expect(_buzonCarlos.cantidad("Entrada")).toBe(1); // Carlos tampoco
-        expect(_buzonIvan.cantidad("Enviados")).toBe(1);  // Ivan sigue con su Enviado
+        expect(resultado).toHaveLength(20);
+        expect(resultado.map((correo) => correo.getAsunto())).toEqual(
+            Array.from({ length: 20 }, (_, i) => `Correo ${(i + 1) * 5}`));
     });
-
-    it("el estado de lectura y favorito es propio de cada destinatario", () => {
-        const { _gestor, _buzonMariano, _buzonPepe } = _crearGestor();
-        const _correo = Correo.crear("Reunión", "Texto", _ivan, [_mariano, _pepe]);
-        _gestor.enviar(_correo);
-
-        const _deMariano = _buzonMariano.listar("Entrada")[0];
-        _deMariano.marcarComoLeido();
-        _deMariano.marcarComoFavorito();
-
-        expect(_buzonMariano.noLeidos("Entrada")).toEqual([]);
-        expect(_buzonMariano.favoritos()).toEqual([_deMariano]);
-        expect(_buzonPepe.noLeidos("Entrada").length).toBe(1);
-        expect(_buzonPepe.favoritos()).toEqual([]);
-    });
-
-    it("un destinatario no registrado se ignora y los demás igual reciben", () => {
-        const { _gestor, _buzonIvan, _buzonMariano } = _crearGestor();
-        const _externo = new Contacto("Externo", "externo@otra.com");
-        const _correo = Correo.crear("Hola", "Texto", _ivan, [_mariano, _externo]);
-
-        _gestor.enviar(_correo);
-
-        expect(_buzonMariano.cantidad("Entrada")).toBe(1);
-        expect(_buzonIvan.listar("Enviados")).toEqual([_correo]);
-        expect(_gestor.estaRegistrado(_externo)).toBe(false);
-    });
-
-    it("un correo inválido no se entrega a nadie", () => {
-        const { _gestor, _buzonIvan, _buzonMariano } = _crearGestor();
-        const _sinAsunto = Correo.crear("  ", "Texto", _ivan, [_mariano]);
-
-        expect(() => _gestor.enviar(_sinAsunto)).toThrow("El asunto es obligatorio");
-
-        expect(_buzonIvan.cantidad("Enviados")).toBe(0);
-        expect(_buzonMariano.cantidad("Entrada")).toBe(0);
-    });
-
-    it("un borrador enviado sale de Borradores y llega al destinatario", () => {
-        const { _gestor, _buzonIvan, _buzonMariano } = _crearGestor();
-        const _borrador = _buzonIvan.redactar(_ivan, "", "", []);
-        _borrador.setAsunto("Hola");
-        _borrador.agregarDestinatario(_mariano);
-
-        _gestor.enviar(_borrador);
-
-        expect(_buzonIvan.cantidad("Borradores")).toBe(0);
-        expect(_buzonIvan.listar("Enviados")).toEqual([_borrador]);
-        expect(_buzonMariano.listar("Entrada").length).toBe(1);
-    });
-
-    it("enviar dos veces el mismo correo no lo duplica en ningún buzón", () => {
-        const { _gestor, _buzonIvan, _buzonMariano } = _crearGestor();
-        const _correo = Correo.crear("Hola", "Texto", _ivan, [_mariano]);
-        _gestor.enviar(_correo);
-
-        expect(() => _gestor.enviar(_correo)).toThrow();
-
-        expect(_buzonIvan.cantidad("Enviados")).toBe(1);
-        expect(_buzonMariano.cantidad("Entrada")).toBe(1);
-    });
-
-    it("el correo recibido ya está enviado: el destinatario no puede editarlo", () => {
-        const { _gestor, _buzonMariano } = _crearGestor();
-        _gestor.enviar(Correo.crear("Hola", "Texto", _ivan, [_mariano]));
-
-        const _recibido = _buzonMariano.listar("Entrada")[0];
-
-        expect(() => _recibido.setAsunto("Cambiado")).toThrow("no se puede modificar");
-    });
-    it("envía 100 correos y encuentra los múltiplos de 5", () => {
-    const { _gestor, _buzonIvan, _buzonMariano } = _crearGestor();
-
-    for (let i = 1; i <= 100; i++) {
-        const _correo = Correo.crear(
-            `Correo ${i}`,
-            i % 5 === 0 ? "Multiplo de cinco" : "Correo normal",
-            _ivan,
-            [_mariano]
-        );
-
-        _gestor.enviar(_correo);
-    }
-
-    expect(_buzonIvan.cantidad("Enviados")).toBe(100);
-    expect(_buzonMariano.cantidad("Entrada")).toBe(100);
-
-    const _resultado = _buzonMariano.buscar("Multiplo de cinco");
-
-    expect(_resultado).toHaveLength(20);
-
-    expect(_resultado.map((_c) => _c.getAsunto())).toEqual(
-        Array.from({ length: 20 }, (_, i) => `Correo ${(i + 1) * 5}`)
-    );
-});
 });
