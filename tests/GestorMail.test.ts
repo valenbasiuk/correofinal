@@ -70,17 +70,15 @@ describe("GestorMail: envío entre usuarios", () => {
     }
 
     it("un correo a 3 destinatarios llega a la Entrada de cada uno", () => {
-        const { _gestor, _buzonIvan, _buzonMariano, _buzonPepe, _buzonCarlos } = _crearGestor();
-        const _correo = Correo.crear("Reunión", "Nos juntamos el martes", _ivan, [_mariano, _pepe, _carlos]);
+        const { _gestor } = _crearGestor();
+        const _correo = _gestor.enviarNuevo(_ivan, "Reunión", "Nos juntamos el martes",
+            [_mariano, _pepe, _carlos]);
 
-        _gestor.enviar(_correo);
-
-        expect(_buzonIvan.listar("Enviados")).toEqual([_correo]);
-        expect(_buzonIvan.cantidad("Entrada")).toBe(0); // no se lo manda a sí mismo
-
-        [_buzonMariano, _buzonPepe, _buzonCarlos].forEach((_buzon) => {
-            const _recibidos = _buzon.listar("Entrada");
-            expect(_recibidos.length).toBe(1);
+        expect(_gestor.listar(_ivan, "Enviados")[0].getId()).toBe(_correo.getId());
+        expect(_gestor.cantidad(_ivan, "Entrada")).toBe(0);
+        [_mariano, _pepe, _carlos].forEach((destinatario) => {
+            const _recibidos = _gestor.listar(destinatario, "Entrada");
+            expect(_recibidos).toHaveLength(1);
             expect(_recibidos[0].getAsunto()).toBe("Reunión");
             expect(_recibidos[0].getRemitente()).toBe(_ivan);
         });
